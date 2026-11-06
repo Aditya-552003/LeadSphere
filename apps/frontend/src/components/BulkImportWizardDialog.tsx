@@ -402,6 +402,7 @@ export const BulkImportWizardDialog: React.FC<BulkImportWizardDialogProps> = ({
         const isValid = Boolean(fullName && emailValid);
         const validationError = !emailValid ? 'Invalid Email Format' : !fullName ? 'Missing Name' : undefined;
 
+        // If field is missing, keep strictly blank as requested
         return {
           id: `row_${idx}_${Date.now()}`,
           originalIndex: idx + 1,
@@ -413,7 +414,7 @@ export const BulkImportWizardDialog: React.FC<BulkImportWizardDialogProps> = ({
           company_name: company,
           title,
           location,
-          industry: industry || 'Technology & SaaS',
+          industry,
           status: status || 'New',
           isValid,
           isDuplicate: false,
@@ -591,8 +592,8 @@ export const BulkImportWizardDialog: React.FC<BulkImportWizardDialogProps> = ({
           console.error('Client PDF raw text extraction failed:', pdfErr);
         }
 
-        // Call backend Gemini AI Lead Extraction with base64 PDF and clean raw text
-        extractedLeads = await extractLeadsWithGeminiAPI('pdf', rawText, headers, [], pdfBase64);
+        // Call backend Gemini AI Lead Extraction to standardize and format rows according to form schema
+        extractedLeads = await extractLeadsWithGeminiAPI('pdf', rawText, headers, rows, pdfBase64);
 
       } else {
         // Excel / CSV file extraction via SheetJS & Gemini
@@ -609,7 +610,7 @@ export const BulkImportWizardDialog: React.FC<BulkImportWizardDialogProps> = ({
           rows = jsonRows.slice(1).filter((r) => r.some((cell) => cell !== null && cell !== ''));
         }
 
-        // Call backend Gemini AI Lead Extraction
+        // Call backend Gemini AI Lead Extraction to standardize and format rows according to form schema
         extractedLeads = await extractLeadsWithGeminiAPI('excel', rawText, headers, rows);
       }
 
