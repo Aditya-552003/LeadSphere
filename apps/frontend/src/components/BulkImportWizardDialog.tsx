@@ -513,32 +513,79 @@ export const BulkImportWizardDialog: React.FC<BulkImportWizardDialogProps> = ({
             const page = await pdfDoc.getPage(pageNum);
             const textContent = await page.getTextContent();
 
-            // Group text items by Y coordinate with row tolerance (10px) to keep multi-line table cells together
-            const lineMap: { [y: number]: { x: number; text: string }[] } = {};
-            textContent.items.forEach((item: any) => {
-              const str = (item.str || '').trim();
-              if (!str) return;
-              const y = Math.round(item.transform[5]); // Y coordinate
-              const x = Math.round(item.transform[4]); // X coordinate
+            // Extract all text items with coordinates
+            const items = textContent.items
+              .map((item: any) => ({
+                text: (item.str || '').trim(),
+                x: Math.round(item.transform[4]),
+                y: Math.round(item.transform[5]),
+              }))
+              .filter((i: any) => Boolean(i.text));
 
-              const lineKey = Object.keys(lineMap).find((k) => Math.abs(Number(k) - y) < 4);
-              const targetKey = lineKey ? Number(lineKey) : y;
-              if (!lineMap[targetKey]) lineMap[targetKey] = [];
-              lineMap[targetKey].push({ x, text: str });
-            });
+            // Find all pure index numbers (1, 2, 3...) that represent table row IDs in Column 1 (x < 120)
+            const rowAnchors = items
+              .filter((i: any) => /^\d{1,3}$/.test(i.text) && i.x < 120)
+              .sort((a: any, b: any) => b.y - a.y); // top to bottom
 
-            // Sort Y descending (top of page to bottom)
-            const sortedY = Object.keys(lineMap)
-              .map(Number)
-              .sort((a, b) => b - a);
+            if (rowAnchors.length > 0) {
+              for (let aIdx = 0; aIdx < rowAnchors.length; aIdx++) {
+                const currentAnchor = rowAnchors[aIdx];
+                const nextAnchor = rowAnchors[aIdx + 1];
 
-            sortedY.forEach((y) => {
-              // Sort items in line by X ascending (left to right)
-              lineMap[y].sort((a, b) => a.x - b.x);
-              const lineTokens = lineMap[y].map((item) => item.text);
-              const lineStr = lineTokens.join('\t');
-              rawText += lineStr + '\n';
-            });
+                const topY = currentAnchor.y + 10;
+                const bottomY = nextAnchor ? nextAnchor.y + 10 : 0;
+
+                // All tokens within this table row vertical slice
+                const rowTokens = items.filter((i: any) => i.y <= topY && i.y > bottomY);
+
+                // Group by column X-bands:
+                // Col 1 (Email): x ~ 100 to 220
+                // Col 2 (Phone): x ~ 210 to 320
+                // Col 3 (Company): x ~ 310 to 450
+                // Col 4 (Location): x ~ 440 to 550
+                // Col 5 (Full Name): x ~ 540 to 670
+                // Col 6 (Industry/Desc): x > 660
+                const colEmail = rowTokens.filter((i: any) => i.x >= 90 && i.x < 220).map((i: any) => i.text).join('');
+                const colPhone = rowTokens.filter((i: any) => i.x >= 220 && i.x < 320).map((i: any) => i.text).join(' ');
+                const colCompany = rowTokens.filter((i: any) => i.x >= 320 && i.x < 460).map((i: any) => i.text).join(' ');
+                const colLocation = rowTokens.filter((i: any) => i.x >= 460 && i.x < 550).map((i: any) => i.text).join(' ');
+                const colName = rowTokens.filter((i: any) => i.x >= 550 && i.x < 680).map((i: any) => i.text).join(' ');
+                const colIndustry = rowTokens.filter((i: any) => i.x >= 680).map((i: any) => i.text).join(' ');
+
+                // Clean and normalize
+                const emailClean = colEmail.replace(/\s+/g, '').toLowerCase();
+                const phoneClean = colPhone.replace(/[^\d+]/g, '');
+
+                extractedPdfRows.push([
+                  colName || '',
+                  emailClean || '',
+                  phoneClean || '',
+                  colCompany || '',
+                  colLocation || '',
+                  colIndustry || '',
+                ]);
+              }
+            } else {
+              // Fallback if no numeric anchors: line by line
+              const lineMap: { [y: number]: { x: number; text: string }[] } = {};
+              items.forEach((item: any) => {
+                const lineKey = Object.keys(lineMap).find((k) => Math.abs(Number(k) - item.y) < 6);
+                const targetKey = lineKey ? Number(lineKey) : item.y;
+                if (!lineMap[targetKey]) lineMap[targetKey] = [];
+                lineMap[targetKey].push({ x: item.x, text: item.text });
+              });
+
+              const sortedY = Object.keys(lineMap).map(Number).sort((a, b) => b - a);
+              sortedY.forEach((y) => {
+                lineMap[y].sort((a, b) => a.x - b.x);
+                rawText += lineMap[y].map((item) => item.text).join('\t') + '\n';
+              });
+            }
+          }
+
+          if (extractedPdfRows.length > 0) {
+            headers = ['Full Name', 'Email', 'Phone', 'Company Name', 'Location', 'Industry'];
+            rows = extractedPdfRows;
           }
         } catch (pdfErr) {
           console.error('Client PDF raw text extraction failed:', pdfErr);
