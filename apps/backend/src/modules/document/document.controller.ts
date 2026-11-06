@@ -6,32 +6,40 @@ import {
   Body,
   Param,
   Query,
-  Req,
+  UseGuards,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
 import { DocumentService } from './document.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { TenantContext } from '../../common/decorators/tenant-context.decorator';
+import { ITenantContext } from '../../common/interfaces/tenant-context.interface';
 
 @Controller('documents')
+@UseGuards(JwtAuthGuard)
 export class DocumentController {
   constructor(private readonly documentService: DocumentService) {}
 
   @Get()
-  async getDocuments(@Req() req: any, @Query('folder') folder?: string) {
-    const tenantId = req.user?.tenant_id || '00000000-0000-0000-0000-000000000001';
-    return this.documentService.getDocuments(tenantId, folder);
+  async getDocuments(
+    @TenantContext() ctx: ITenantContext,
+    @Query('folder') folder?: string,
+  ) {
+    return this.documentService.getDocuments(ctx.tenantId, folder);
   }
 
   @Get(':id')
-  async getDocumentById(@Req() req: any, @Param('id') id: string) {
-    const tenantId = req.user?.tenant_id || '00000000-0000-0000-0000-000000000001';
-    return this.documentService.getDocumentById(tenantId, id);
+  async getDocumentById(
+    @TenantContext() ctx: ITenantContext,
+    @Param('id') id: string,
+  ) {
+    return this.documentService.getDocumentById(ctx.tenantId, id);
   }
 
   @Post('presigned-upload')
   @HttpCode(HttpStatus.OK)
   async getPresignedUploadUrl(
-    @Req() req: any,
+    @TenantContext() ctx: ITenantContext,
     @Body()
     body: {
       title: string;
@@ -42,39 +50,37 @@ export class DocumentController {
       description?: string;
     },
   ) {
-    const tenantId = req.user?.tenant_id || '00000000-0000-0000-0000-000000000001';
-    const userId = req.user?.id;
     return this.documentService.getPresignedUploadUrl(
-      tenantId,
+      ctx.tenantId,
       body.title,
       body.fileName,
       body.mimeType,
       body.fileSize,
       body.folder,
       body.description,
-      userId,
+      ctx.userId,
     );
   }
 
   @Get(':id/presigned-download')
-  async getPresignedDownloadUrl(@Req() req: any, @Param('id') id: string) {
-    const tenantId = req.user?.tenant_id || '00000000-0000-0000-0000-000000000001';
-    return this.documentService.getPresignedDownloadUrl(tenantId, id);
+  async getPresignedDownloadUrl(
+    @TenantContext() ctx: ITenantContext,
+    @Param('id') id: string,
+  ) {
+    return this.documentService.getPresignedDownloadUrl(ctx.tenantId, id);
   }
 
   @Post(':id/versions')
   @HttpCode(HttpStatus.OK)
   async uploadNewVersion(
-    @Req() req: any,
+    @TenantContext() ctx: ITenantContext,
     @Param('id') id: string,
     @Body() body: { fileName: string; fileSize: number; changeSummary?: string },
   ) {
-    const tenantId = req.user?.tenant_id || '00000000-0000-0000-0000-000000000001';
-    const userId = req.user?.id || '00000000-0000-0000-0000-000000000002';
     return this.documentService.uploadNewVersion(
-      tenantId,
+      ctx.tenantId,
       id,
-      userId,
+      ctx.userId,
       body.fileName,
       body.fileSize,
       body.changeSummary,
@@ -82,8 +88,10 @@ export class DocumentController {
   }
 
   @Delete(':id')
-  async deleteDocument(@Req() req: any, @Param('id') id: string) {
-    const tenantId = req.user?.tenant_id || '00000000-0000-0000-0000-000000000001';
-    return this.documentService.deleteDocument(tenantId, id);
+  async deleteDocument(
+    @TenantContext() ctx: ITenantContext,
+    @Param('id') id: string,
+  ) {
+    return this.documentService.deleteDocument(ctx.tenantId, id);
   }
 }

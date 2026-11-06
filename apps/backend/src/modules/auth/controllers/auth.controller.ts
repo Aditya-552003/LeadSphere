@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Req, Res, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Req, Res, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { AuthService } from '../services/auth.service';
 import { LoginDto } from '../dto/login.dto';
@@ -81,6 +81,14 @@ export class AuthController {
   async setupMfa(@CurrentUser('userId') userId: string) {
     const result = await this.authService.setupMfa(userId);
     return { data: result };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  @HttpCode(HttpStatus.OK)
+  async getProfile(@CurrentUser('userId') userId: string) {
+    const profile = await this.authService.getProfile(userId);
+    return { data: profile };
   }
 
   @UseGuards(JwtAuthGuard)

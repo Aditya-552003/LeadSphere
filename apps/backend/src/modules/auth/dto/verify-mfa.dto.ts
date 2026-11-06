@@ -1,9 +1,13 @@
-import { IsNotEmpty, IsString, Length } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
 
 export class VerifyMfaDto {
   @IsString()
-  @IsNotEmpty()
-  user_id: string;
+  @IsOptional()
+  user_id?: string;
+
+  @IsString()
+  @IsOptional()
+  mfa_challenge_token?: string;
 
   @IsString()
   @IsNotEmpty()

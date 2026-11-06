@@ -11,7 +11,7 @@ export class Membership {
   @Column({ type: 'uuid' })
   user_id: string;
 
-  @Column({ type: 'uuid' })
+  @Column({ type: 'text', default: 'COMPANY_ADMIN' })
   role_id: string;
 
   @Column({ type: 'text', default: 'active' })

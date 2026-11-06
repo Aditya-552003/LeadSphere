@@ -23,8 +23,8 @@ export class TenantContextInterceptor implements NestInterceptor {
       mergeMap(() =>
         from(
           Promise.all([
-            queryRunner.query(`SET LOCAL app.tenant_id = '${tenantContext.tenantId}'`),
-            queryRunner.query(`SET LOCAL app.user_id = '${tenantContext.userId}'`),
+            queryRunner.query(`SELECT set_config('app.tenant_id', $1, true)`, [String(tenantContext.tenantId)]),
+            queryRunner.query(`SELECT set_config('app.user_id', $1, true)`, [String(tenantContext.userId || '')]),
           ]),
         ),
       ),
