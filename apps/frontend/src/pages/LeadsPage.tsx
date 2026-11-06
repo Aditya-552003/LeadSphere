@@ -10,6 +10,7 @@ import {
   Avatar,
   IconButton,
   Stack,
+  Alert,
 } from '@mui/material';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import {
@@ -24,6 +25,7 @@ import { LeadFormDrawer } from '../components/LeadFormDrawer';
 import { LeadDetailDialog } from '../components/LeadDetailDialog';
 import { BulkImportWizardDialog } from '../components/BulkImportWizardDialog';
 import { UploadFile as UploadIcon } from '@mui/icons-material';
+import apiClient from '../api/client';
 
 interface LeadRecord {
   id: string;
@@ -42,91 +44,44 @@ interface LeadRecord {
   status?: string;
 }
 
-const INITIAL_LEADS: LeadRecord[] = [];
-
 export const LeadsPage: React.FC = () => {
   const [leads, setLeads] = useState<LeadRecord[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
-  const getStorageKey = () => {
-    try {
-      const storedTenant = localStorage.getItem('tenant');
-      if (storedTenant) {
-        const parsed = JSON.parse(storedTenant);
-        const tId = parsed.id || parsed.slug;
-        if (tId) return `leads_${tId}`;
-      }
-    } catch (e) {}
-    return 'leads_default';
-  };
-
   useEffect(() => {
     fetchLeads();
   }, []);
 
   const fetchLeads = async () => {
-    const key = getStorageKey();
-    const token = localStorage.getItem('auth_token') || localStorage.getItem('token');
-
-    if (token) {
-      try {
-        const res = await fetch('/api/v1/leads?limit=100', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.data && Array.isArray(data.data)) {
-            const backendLeads: LeadRecord[] = data.data.map((l: any) => ({
-              ...l,
-              full_name: l.full_name || `${l.first_name || ''} ${l.last_name || ''}`.trim() || 'Unnamed Lead',
-              designation: l.title || l.designation || 'N/A',
-              lead_score: l.score || l.lead_score || 0,
-              location: l.location || l.city || 'N/A',
-            }));
-
-            // Read local storage to preserve any locally created leads
-            const stored = localStorage.getItem(key);
-            let localLeads: LeadRecord[] = stored ? JSON.parse(stored) : [];
-
-            // Merge localLeads not in backendLeads
-            const backendIds = new Set(backendLeads.map((b) => b.id));
-            const extraLocal = localLeads.filter((l) => !backendIds.has(l.id));
-
-            const combined = [...extraLocal, ...backendLeads].filter(
-              (l) =>
-                !['alex@apexdigital.com', 'sophia@starlight.test', 'marcus@nexus.test', 'elena@vanguard.test'].includes(l.email || '') &&
-                !['Alexander Vance', 'Sophia Reynolds', 'Marcus Brody', 'Elena Rostova'].includes(l.full_name || ''),
-            );
-
-            setLeads(combined);
-            localStorage.setItem(key, JSON.stringify(combined));
-            return;
-          }
-        }
-      } catch (err) {
-        console.error('Failed to fetch leads from backend:', err);
+    setLoading(true);
+    setError('');
+    try {
+      const res = await apiClient.get('/leads?limit=100');
+      if (res.data?.data && Array.isArray(res.data.data)) {
+        const backendLeads: LeadRecord[] = res.data.data.map((l: any) => ({
+          ...l,
+          full_name: l.full_name || `${l.first_name || ''} ${l.last_name || ''}`.trim() || 'Unnamed Lead',
+          designation: l.title || l.designation || 'N/A',
+          lead_score: l.score || l.lead_score || 0,
+          location: l.location || l.city || 'N/A',
+        }));
+        setLeads(backendLeads);
+      } else {
+        setLeads([]);
       }
+    } catch (err: any) {
+      console.error('Failed to fetch leads from backend:', err);
+      setError('Unable to load leads from server. Please check your network connection.');
+      setLeads([]);
+    } finally {
+      setLoading(false);
     }
-
-    const stored = localStorage.getItem(key);
-    if (stored) {
-      try {
-        let parsed: LeadRecord[] = JSON.parse(stored);
-        parsed = parsed.filter(
-          (l) =>
-            !['alex@apexdigital.com', 'sophia@starlight.test', 'marcus@nexus.test', 'elena@vanguard.test'].includes(l.email || '') &&
-            !['Alexander Vance', 'Sophia Reynolds', 'Marcus Brody', 'Elena Rostova'].includes(l.full_name || ''),
-        );
-        setLeads(parsed);
-        return;
-      } catch (e) {}
-    }
-
-    setLeads([]);
   };
 
   const filteredLeads = leads.filter(

@@ -4,6 +4,8 @@ import { ThemeProvider, CssBaseline } from '@mui/material';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { buildTenantTheme } from './theme/tenant-theme';
+import { AuthProvider } from './context/AuthContext';
+import { ProtectedRoute } from './components/ProtectedRoute';
 import { WorkspaceLayout } from './layouts/WorkspaceLayout';
 import { LoginPage } from './pages/LoginPage';
 import { MfaPage } from './pages/MfaPage';
@@ -23,7 +25,14 @@ import { DocumentsPage } from './pages/DocumentsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { LandingPage } from './pages/LandingPage';
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
 
 export const App: React.FC = () => {
   const [themeMode] = useState<'light' | 'dark'>('light');
@@ -33,38 +42,45 @@ export const App: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/landing" element={<LandingPage />} />
-            <Route path="/home" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/mfa" element={<MfaPage />} />
-            
-            <Route path="/app" element={<WorkspaceLayout />}>
-              <Route index element={<Navigate to="/dashboard" replace />} />
-            </Route>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/landing" element={<LandingPage />} />
+              <Route path="/home" element={<LandingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/mfa" element={<MfaPage />} />
+              
+              {/* Authenticated Application Routes */}
+              <Route element={<ProtectedRoute />}>
+                <Route element={<WorkspaceLayout />}>
+                  <Route path="dashboard" element={<DashboardPage />} />
+                  <Route path="leads" element={<LeadsPage />} />
+                  <Route path="team" element={<TeamPage />} />
+                  <Route path="pipeline" element={<PipelinePage />} />
+                  <Route path="followups" element={<FollowupsPage />} />
+                  <Route path="campaigns" element={<CampaignsPage />} />
+                  <Route path="inbox" element={<UnifiedInboxPage />} />
+                  <Route path="ai" element={<AiAssistantPage />} />
+                  <Route path="analytics" element={<AnalyticsPage />} />
+                  <Route path="documents" element={<DocumentsPage />} />
+                  <Route path="data-pipelines" element={<DataPipelinesPage />} />
+                  <Route path="audit" element={<AuditLogPage />} />
+                  <Route path="settings" element={<SettingsPage />} />
+                </Route>
+              </Route>
 
-            <Route path="/" element={<WorkspaceLayout />}>
-              <Route path="dashboard" element={<DashboardPage />} />
-              <Route path="leads" element={<LeadsPage />} />
-              <Route path="team" element={<TeamPage />} />
-              <Route path="pipeline" element={<PipelinePage />} />
-              <Route path="followups" element={<FollowupsPage />} />
-              <Route path="campaigns" element={<CampaignsPage />} />
-              <Route path="inbox" element={<UnifiedInboxPage />} />
-              <Route path="ai" element={<AiAssistantPage />} />
-              <Route path="analytics" element={<AnalyticsPage />} />
-              <Route path="documents" element={<DocumentsPage />} />
-              <Route path="data-pipelines" element={<DataPipelinesPage />} />
-              <Route path="audit" element={<AuditLogPage />} />
-              <Route path="super-admin" element={<SuperAdminPage />} />
-              <Route path="settings" element={<SettingsPage />} />
-            </Route>
+              {/* Super Admin Protected Route */}
+              <Route element={<ProtectedRoute requireSuperAdmin />}>
+                <Route element={<WorkspaceLayout />}>
+                  <Route path="super-admin" element={<SuperAdminPage />} />
+                </Route>
+              </Route>
 
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Routes>
-        </BrowserRouter>
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

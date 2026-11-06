@@ -43,6 +43,7 @@ import {
   Speed as SpeedIcon,
 } from '@mui/icons-material';
 import { UserProfileDialog } from '../components/UserProfileDialog';
+import { useAuth } from '../context/AuthContext';
 
 const DRAWER_WIDTH = 260;
 
@@ -78,25 +79,14 @@ export const WorkspaceLayout: React.FC = () => {
   const [profileOpen, setProfileOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, logout } = useAuth();
 
-  const userObj = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')!) : null;
-  const tenantObj = localStorage.getItem('tenant') ? JSON.parse(localStorage.getItem('tenant')!) : null;
-
-  const userEmail = userObj?.email || '';
-  const emailPrefix = userEmail.split('@')[0] || 'User';
-  const userName =
-    userObj?.name && userObj.name !== 'Alex Vance'
-      ? userObj.name
-      : emailPrefix.charAt(0).toUpperCase() + emailPrefix.slice(1);
-
-  const userAvatar = userObj?.avatar || null;
+  const userEmail = user?.email || '';
+  const userName = user?.full_name || 'User';
+  const userAvatar = null;
   const userInitial = userName.trim()[0]?.toUpperCase() || 'U';
-  const userRole = userObj?.role || 'Company Admin';
-
-  const tenantName =
-    tenantObj?.name && tenantObj.name !== 'Apex Digital Corp' && tenantObj.name !== 'Apex Digital'
-      ? tenantObj.name
-      : `${userEmail.split('@')[1]?.split('.')[0]?.toUpperCase() || 'WORKSPACE'} Corp`;
+  const userRole = user?.is_platform_admin ? 'Super Admin' : (user?.role || 'Company Admin');
+  const tenantName = user?.tenant?.name || 'Workspace';
 
   useEffect(() => {
     if (userRole === 'Super Admin' && (location.pathname === '/dashboard' || location.pathname === '/')) {
@@ -116,9 +106,9 @@ export const WorkspaceLayout: React.FC = () => {
     setAnchorEl(null);
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     handleMenuClose();
-    navigate('/login');
+    await logout();
   };
 
   const drawerContent = (

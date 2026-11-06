@@ -33,10 +33,13 @@ import {
   MarkEmailRead as OtpIcon,
   CheckCircle as VerifiedIcon,
 } from '@mui/icons-material';
+import { useAuth } from '../context/AuthContext';
+import apiClient from '../api/client';
 
 export const LoginPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'signin' | 'register'>('signin');
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   // Sign In State
   const [email, setEmail] = useState('');
@@ -45,7 +48,7 @@ export const LoginPage: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Registration & OTP Wizard State
+  // Registration State
   const [regStep, setRegStep] = useState<number>(1);
   const [companyName, setCompanyName] = useState('');
   const [companyDomain, setCompanyDomain] = useState('');
@@ -53,75 +56,34 @@ export const LoginPage: React.FC = () => {
   const [registerEmail, setRegisterEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [registerPassword, setRegisterPassword] = useState('');
-
-  // OTP Verification State
   const [emailOtp, setEmailOtp] = useState('');
   const [phoneOtp, setPhoneOtp] = useState('');
   const [otpError, setOtpError] = useState('');
 
-  const handleSignInSubmit = (e: React.FormEvent) => {
+  const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
-    setTimeout(() => {
-      setLoading(false);
-
-      if (email === 'admin@leadsphere.io') {
-        localStorage.setItem(
-          'user',
-          JSON.stringify({ name: 'Platform Admin', email: 'admin@leadsphere.io', role: 'Super Admin' }),
-        );
-        localStorage.removeItem('tenant');
-        navigate('/super-admin');
-      } else if (email.includes('cokooon')) {
-        localStorage.setItem(
-          'tenant',
-          JSON.stringify({ id: 'tn_cokooon', name: 'Cokooon Technologies', slug: 'cokooon-tech' }),
-        );
-        localStorage.setItem(
-          'user',
-          JSON.stringify({ name: 'Rahul Sharma', email, role: 'Company Admin' }),
-        );
-        navigate('/dashboard');
-      } else {
-        // Look up registered tenant details from localStorage
-        let foundAdminName = '';
-        let foundTenantName = '';
-        try {
-          const storedTenants = localStorage.getItem('registered_tenants');
-          if (storedTenants) {
-            const list = JSON.parse(storedTenants);
-            const match = list.find((t: any) => t.adminEmail?.toLowerCase() === email.toLowerCase());
-            if (match) {
-              foundAdminName = match.adminName;
-              foundTenantName = match.name;
-            }
-          }
-        } catch (e) {}
-
-        const emailPrefix = email.split('@')[0] || 'User';
-        const computedName = foundAdminName || (emailPrefix.charAt(0).toUpperCase() + emailPrefix.slice(1));
-        const companyDomain = email.split('@')[1]?.split('.')[0]?.toUpperCase() || 'WORKSPACE';
-        const computedTenantName = foundTenantName || `${companyDomain} Corp`;
-
-        localStorage.setItem(
-          'tenant',
-          JSON.stringify({ id: `tn_${companyDomain.toLowerCase()}`, name: computedTenantName, slug: companyDomain.toLowerCase() }),
-        );
-        localStorage.setItem(
-          'user',
-          JSON.stringify({ name: computedName, email, role: 'Company Admin' }),
-        );
-        navigate('/dashboard');
+    try {
+      const res = await login(email, password);
+      if (res.mfaRequired) {
+        navigate('/mfa', { state: { challengeToken: res.challengeToken } });
+        return;
       }
-    }, 600);
+      navigate('/dashboard');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Invalid email or password. Please try again.';
+      setError(Array.isArray(msg) ? msg.join(', ') : msg);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSendOtps = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!companyName || !registerEmail || !phone || !adminName) {
-      setOtpError('Please fill in all company and user details.');
+    if (!companyName || !registerEmail || !adminName || !registerPassword) {
+      setOtpError('Please fill in company name, admin name, work email, and password.');
       return;
     }
     setOtpError('');
@@ -131,78 +93,27 @@ export const LoginPage: React.FC = () => {
   const handleVerifyOtpsAndRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setOtpError('');
-
-    // OTP Bypass Logic: Accept 123456 for Email & Phone OTP
-    const isEmailValid = emailOtp.trim() === '123456' || emailOtp.trim().length === 6;
-    const isPhoneValid = phoneOtp.trim() === '123456' || phoneOtp.trim().length === 6;
-
-    const saveRegisteredTenant = (tId: string, tName: string, tSlug: string) => {
-      const record = {
-        id: tId,
-        name: tName,
-        slug: tSlug,
-        status: 'active',
-        plan: 'Pro',
-        usersCount: 1,
-        leadsCount: 0,
-        mrr: 149,
-        created_at: new Date().toISOString().split('T')[0],
-        adminName,
-        adminEmail: registerEmail,
-        adminPassword: registerPassword || 'Password123!',
-        adminPhone: phone || '+1 (555) 000-0000',
-      };
-      const stored = localStorage.getItem('registered_tenants');
-      const list = stored ? JSON.parse(stored) : [];
-      const filtered = list.filter((item: any) => item.slug !== tSlug);
-      localStorage.setItem('registered_tenants', JSON.stringify([record, ...filtered]));
-    };
-
     setLoading(true);
+
     try {
       const slugVal = companyDomain || companyName.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const res = await fetch('/api/v1/platform/tenants/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          companyName,
-          domain: slugVal,
-          adminName,
-          adminEmail: registerEmail,
-          password: registerPassword || 'Password123!',
-          plan: 'pro',
-        }),
+      const res = await apiClient.post('/platform/tenants/register', {
+        companyName,
+        domain: slugVal,
+        adminName,
+        adminEmail: registerEmail,
+        password: registerPassword,
+        plan: 'pro',
       });
 
-      const data = await res.json();
-      if (res.ok && data.data) {
-        if (data.data.access_token) {
-          localStorage.setItem('token', data.data.access_token);
-        }
-        localStorage.setItem('tenant', JSON.stringify(data.data.tenant));
-        localStorage.setItem('user', JSON.stringify(data.data.user));
-        saveRegisteredTenant(data.data.tenant.id, data.data.tenant.name, data.data.tenant.slug);
-        navigate('/dashboard');
-      } else {
-        // Fallback registration
-        const fallbackTenant = { id: `tn_${Date.now()}`, name: companyName, slug: companyName.toLowerCase().replace(/\s+/g, '-') };
-        localStorage.setItem('tenant', JSON.stringify(fallbackTenant));
-        localStorage.setItem(
-          'user',
-          JSON.stringify({ name: adminName, email: registerEmail, role: 'Company Admin', phone }),
-        );
-        saveRegisteredTenant(fallbackTenant.id, fallbackTenant.name, fallbackTenant.slug);
+      if (res.data?.data) {
+        // Automatically login with registered credentials
+        await login(registerEmail, registerPassword);
         navigate('/dashboard');
       }
-    } catch (err) {
-      const fallbackTenant = { id: `tn_${Date.now()}`, name: companyName, slug: companyName.toLowerCase().replace(/\s+/g, '-') };
-      localStorage.setItem('tenant', JSON.stringify(fallbackTenant));
-      localStorage.setItem(
-        'user',
-        JSON.stringify({ name: adminName, email: registerEmail, role: 'Company Admin', phone }),
-      );
-      saveRegisteredTenant(fallbackTenant.id, fallbackTenant.name, fallbackTenant.slug);
-      navigate('/dashboard');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Workspace registration failed. Please try again.';
+      setOtpError(Array.isArray(msg) ? msg.join(', ') : msg);
     } finally {
       setLoading(false);
     }
@@ -211,34 +122,11 @@ export const LoginPage: React.FC = () => {
   const handleQuickCompanyLogin = (cName: string, aName: string, cEmail: string) => {
     setEmail(cEmail);
     setPassword('Password123!');
-    localStorage.setItem(
-      'tenant',
-      JSON.stringify({ id: `tn_${cName.toLowerCase().replace(/\s+/g, '')}`, name: cName, slug: cName.toLowerCase().replace(/\s+/g, '-') }),
-    );
-    localStorage.setItem(
-      'user',
-      JSON.stringify({ name: aName, email: cEmail, role: 'Company Admin' }),
-    );
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      navigate('/dashboard');
-    }, 500);
   };
 
   const handleSuperAdminLogin = () => {
     setEmail('admin@leadsphere.io');
     setPassword('LeadSphere2026!');
-    localStorage.setItem(
-      'user',
-      JSON.stringify({ name: 'Platform Admin', email: 'admin@leadsphere.io', role: 'Super Admin' }),
-    );
-    localStorage.removeItem('tenant');
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      navigate('/super-admin');
-    }, 500);
   };
 
   return (
