@@ -870,45 +870,177 @@ CRITICAL INSTRUCTION:
         extracted.push(item);
       });
     } else if (contentToAnalyze) {
-      const lines = contentToAnalyze.split(/\r?\n/).filter((l) => l.trim());
-      lines.forEach((line, idx) => {
-        const emailMatch = line.match(/([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+)/i);
-        const phoneMatch = line.match(/(\+?\d{10,13}|\+?\d{2,4}[-.\s]?\d{3,5}[-.\s]?\d{4,5})/);
-        if (emailMatch || phoneMatch) {
-          const email = emailMatch ? emailMatch[0] : '';
-          const phone = phoneMatch ? phoneMatch[0] : '';
+      // Pre-process text to reassemble split multi-line table cells (e.g. email, phone, company split across PDF rows)
+      const rawLines = contentToAnalyze.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
-          let cleanLine = line.replace(email, '').replace(phone, '').replace(/^\d+\s*/, '').trim();
-          const tokens = cleanLine.split(/,|\t|\|/).map((s) => s.trim()).filter(Boolean);
+      // 1. First Pass: Re-stitch split email tokens and phone tokens
+      const normalizedLines: string[] = [];
+      for (let i = 0; i < rawLines.length; i++) {
+        let cur = rawLines[i];
 
-          let name = '';
-          let company = '';
-          let location = '';
-          let title = 'Executive';
+        // If next line is an email domain continuation (e.g. cur ends with "@gmail." and next is "com", or cur is "ashutosh." and next is "mishra@...")
+        while (i + 1 < rawLines.length) {
+          const next = rawLines[i + 1];
+          const combined = (cur + next).replace(/\s+/g, '');
+          const combinedWithSpace = cur + ' ' + next;
 
-          tokens.forEach((tok) => {
-            if (/CO\.|LIMITED|PVT|LTD|INDUSTRIES|ENTERPRISES|INC|CORP/i.test(tok)) {
-              company = tok;
-            } else if (/^[A-Za-z\s]{3,}$/.test(tok) && !name) {
-              name = tok;
-            } else if (!location) {
-              location = tok;
+          if (/@/.test(combined) && !/@/.test(cur) && /^[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+/.test(combined)) {
+            cur = combined;
+            i++;
+          } else if (/@/.test(cur) && /\.[a-z]{2,6}$/i.test(combined) && !/\.[a-z]{2,6}$/i.test(cur)) {
+            cur = combined;
+            i++;
+          } else if (/^\+?\d{8,11}$/.test(cur.replace(/\s+/g, '')) && /^\d{2,4}$/.test(next.trim())) {
+            cur = cur + next;
+            i++;
+          } else {
+            break;
+          }
+        }
+        normalizedLines.push(cur);
+      }
+
+      // 2. Second Pass: Chunk records based on record indices or email/phone anchors
+      // In PDFs with table formats: Index (1, 2, 3...) or Email address anchors each contact block
+      interface ContactBlock {
+        index?: number;
+        emails: string[];
+        phones: string[];
+        tokens: string[];
+      }
+
+      const blocks: ContactBlock[] = [];
+      let currentBlock: ContactBlock = { emails: [], phones: [], tokens: [] };
+
+      const flushBlock = () => {
+        if (currentBlock.emails.length > 0 || currentBlock.phones.length > 0 || currentBlock.tokens.length > 0) {
+          blocks.push(currentBlock);
+          currentBlock = { emails: [], phones: [], tokens: [] };
+        }
+      };
+
+      for (let i = 0; i < normalizedLines.length; i++) {
+        const line = normalizedLines[i];
+
+        // Check if line is a pure row index (e.g. "1", "2", "3" ...)
+        const isIndex = /^\d{1,4}$/.test(line.trim());
+        const emailMatch = line.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i);
+        const phoneMatch = line.match(/(\+?\d{1,3}[\s-]?)?\(?\d{3,5}\)?[\s.-]?\d{3,5}[\s.-]?\d{2,5}/);
+
+        if (isIndex && (currentBlock.emails.length > 0 || currentBlock.phones.length > 0)) {
+          flushBlock();
+          currentBlock.index = parseInt(line.trim(), 10);
+          continue;
+        }
+
+        if (emailMatch) {
+          const email = emailMatch[0].toLowerCase();
+          currentBlock.emails.push(email);
+          const rem = line.replace(emailMatch[0], '').trim();
+          if (rem) currentBlock.tokens.push(rem);
+        } else if (phoneMatch && phoneMatch[0].replace(/\D/g, '').length >= 10) {
+          currentBlock.phones.push(phoneMatch[0].trim());
+          const rem = line.replace(phoneMatch[0], '').trim();
+          if (rem) currentBlock.tokens.push(rem);
+        } else {
+          currentBlock.tokens.push(line);
+        }
+      }
+      flushBlock();
+
+      // 3. Third Pass: Extract structured contacts from each block
+      blocks.forEach((blk, idx) => {
+        const email = blk.emails[0] || '';
+        const phone = blk.phones[0] || '';
+
+        let fullName = '';
+        let companyName = '';
+        let location = '';
+        let industry = '';
+
+        const knownCities = [
+          'Prayagraj',
+          'Deoria',
+          'Gorakhpur',
+          'Bhadohi',
+          'Mirzapur',
+          'Fatehpur',
+          'Bahraich',
+          'Maharajganj',
+          'Lucknow',
+          'Kanpur',
+          'Varanasi',
+          'Delhi',
+          'Noida',
+          'Mumbai',
+          'Bangalore',
+        ];
+
+        // Clean tokens of any stray tabs or delimiters
+        const flatTokens: string[] = [];
+        blk.tokens.forEach((t) => {
+          t.split(/\t|\n|\|/).forEach((sub) => {
+            const trimmed = sub.trim().replace(/^[\d+.]\s*/, '');
+            if (trimmed && trimmed.length > 1 && !/^\d+$/.test(trimmed)) {
+              flatTokens.push(trimmed);
             }
           });
+        });
 
-          if (!name) name = tokens[0] || `Lead Contact ${idx + 1}`;
-          if (!company) company = tokens[1] || '';
+        // Identify location
+        for (let tIdx = 0; tIdx < flatTokens.length; tIdx++) {
+          const tok = flatTokens[tIdx];
+          const matchedCity = knownCities.find((c) => new RegExp(`\\b${c}\\b`, 'i').test(tok));
+          if (matchedCity) {
+            location = matchedCity;
+            // Remove city word from token
+            flatTokens[tIdx] = tok.replace(new RegExp(`\\b${matchedCity}\\b`, 'gi'), '').trim();
+            break;
+          }
+        }
 
+        // Identify company and full name
+        const remaining = flatTokens.filter(Boolean);
+        remaining.forEach((tok) => {
+          if (
+            /CO\.|LIMITED|PVT|LTD|INDUSTRIES|ENTERPRISES|INC|CORP|SOLVENT|INSTRUMENTS|PRODUCTS|WOOLLEN|MACHINERY|GLASS|PACKAGING|AGRO|EXPORT/i.test(
+              tok,
+            ) ||
+            /^M\/S/i.test(tok)
+          ) {
+            if (!companyName) {
+              companyName = tok;
+            } else {
+              companyName += ' ' + tok;
+            }
+          } else if (/^[A-Za-z\s]{3,}$/.test(tok) && !/manufacturing|flasas|bricks|carpet|rice|pipes/i.test(tok)) {
+            if (!fullName) {
+              fullName = tok;
+            } else if (!companyName) {
+              companyName = tok;
+            }
+          } else if (/manufacturing|carpet|rice|bricks|pipes|flour|feed|namkeen/i.test(tok)) {
+            industry = tok;
+          }
+        });
+
+        if (!fullName && email) {
+          const prefix = email.split('@')[0];
+          fullName = prefix.charAt(0).toUpperCase() + prefix.slice(1);
+        }
+
+        if (fullName || email || phone) {
+          const parts = (fullName || 'Lead Contact').split(' ');
           extracted.push({
-            full_name: name,
-            first_name: name.split(' ')[0] || 'Lead',
-            last_name: name.split(' ').slice(1).join(' ') || '',
+            full_name: fullName || `Lead #${idx + 1}`,
+            first_name: parts[0] || 'Lead',
+            last_name: parts.slice(1).join(' ') || '',
             email,
             phone,
-            company_name: company,
-            title,
+            company_name: companyName || 'Business Entity',
+            title: 'Executive',
             location,
-            industry: '',
+            industry: industry || 'Manufacturing & Trade',
             status: 'New',
           });
         }

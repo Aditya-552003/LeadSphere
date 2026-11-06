@@ -288,9 +288,14 @@ export const BulkImportWizardDialog: React.FC<BulkImportWizardDialogProps> = ({
     pdfBase64?: string,
   ): Promise<any[]> => {
     try {
-      const token = localStorage.getItem('auth_token') || localStorage.getItem('token');
+      const token =
+        sessionStorage.getItem('access_token') ||
+        localStorage.getItem('access_token') ||
+        localStorage.getItem('auth_token') ||
+        localStorage.getItem('token');
       const res = await fetch('/api/v1/data/imports/gemini-extract', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
