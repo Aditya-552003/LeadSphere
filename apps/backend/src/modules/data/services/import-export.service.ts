@@ -831,13 +831,7 @@ CRITICAL INSTRUCTION:
   private fallbackLeadExtraction(contentToAnalyze: string, headers?: string[], rows?: any[][]): any[] {
     const extracted: any[] = [];
 
-    // Check if rows are valid (non-corrupt)
-    const isCorruptRows = rows && rows.some((r) => {
-      const col0 = String(r[0] || '').trim();
-      return col0.includes('@') || /^[a-z0-9._-]+$/i.test(col0);
-    });
-
-    if (rows && rows.length > 0 && headers && headers.length > 0 && !isCorruptRows) {
+    if (rows && rows.length > 0 && headers && headers.length > 0) {
       const mapping = this.autoDetectMapping(headers);
       rows.forEach((r) => {
         const item: any = {
@@ -847,7 +841,7 @@ CRITICAL INSTRUCTION:
           email: '',
           phone: '',
           company_name: '',
-          title: 'Executive',
+          title: '',
           location: '',
           industry: '',
           status: 'New',
@@ -860,15 +854,16 @@ CRITICAL INSTRUCTION:
           }
         });
         if (!item.full_name) {
-          item.full_name = `${item.first_name || ''} ${item.last_name || ''}`.trim() || 'Lead Contact';
+          item.full_name = `${item.first_name || ''} ${item.last_name || ''}`.trim();
         }
         if (!item.first_name && item.full_name) {
           const parts = item.full_name.split(' ');
-          item.first_name = parts[0] || 'Lead';
+          item.first_name = parts[0] || '';
           item.last_name = parts.slice(1).join(' ') || '';
         }
         extracted.push(item);
       });
+      return extracted;
     } else if (contentToAnalyze) {
       // Pre-process text to reassemble split multi-line table cells (e.g. email, phone, company split across PDF rows)
       const rawLines = contentToAnalyze.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);

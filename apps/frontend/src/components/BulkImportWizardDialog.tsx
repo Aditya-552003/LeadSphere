@@ -327,19 +327,19 @@ export const BulkImportWizardDialog: React.FC<BulkImportWizardDialogProps> = ({
 
     if (rawLeads && rawLeads.length > 0) {
       generatedRows = rawLeads.map((item, idx) => {
-        const fullName = item.full_name || `${item.first_name || ''} ${item.last_name || ''}`.trim() || `Lead #${idx + 1}`;
-        const firstName = item.first_name || fullName.split(' ')[0] || 'Lead';
-        const lastName = item.last_name || fullName.split(' ').slice(1).join(' ') || '';
+        const fullName = item.full_name || `${item.first_name || ''} ${item.last_name || ''}`.trim() || '';
+        const firstName = item.first_name || (fullName ? fullName.split(' ')[0] : '');
+        const lastName = item.last_name || (fullName ? fullName.split(' ').slice(1).join(' ') : '');
         const email = item.email ? String(item.email).trim() : '';
         const phone = item.phone ? String(item.phone).trim() : '';
         const company = item.company_name || item.company || '';
         const title = item.title || item.designation || '';
         const location = item.location || item.city || '';
-        const industry = item.industry || 'Technology & SaaS';
+        const industry = item.industry || '';
         const status = item.status || 'New';
 
         const emailValid = !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-        const isValid = Boolean(fullName && emailValid);
+        const isValid = Boolean((fullName || email || phone) && emailValid);
         const validationError = !emailValid ? 'Invalid Email Format' : !fullName ? 'Missing Name' : undefined;
 
         return {
@@ -523,47 +523,55 @@ export const BulkImportWizardDialog: React.FC<BulkImportWizardDialogProps> = ({
               }))
               .filter((i: any) => Boolean(i.text));
 
-            // Find all pure index numbers (1, 2, 3...) that represent table row IDs in Column 1 (x < 120)
-            const rowAnchors = items
-              .filter((i: any) => /^\d{1,3}$/.test(i.text) && i.x < 120)
-              .sort((a: any, b: any) => b.y - a.y); // top to bottom
+            // The PDF text stream contains items grouped sequentially in table row order.
+            // Column 1 is a numeric row anchor (1, 2, 3...) at x in [70, 110].
+            // Between anchor N and anchor N+1, all text items belong strictly to row N!
+            const rowBuckets: { id: string; items: any[] }[] = [];
+            let curBucket: { id: string; items: any[] } | null = null;
 
-            if (rowAnchors.length > 0) {
-              for (let aIdx = 0; aIdx < rowAnchors.length; aIdx++) {
-                const currentAnchor = rowAnchors[aIdx];
-                const nextAnchor = rowAnchors[aIdx + 1];
+            for (let i = 0; i < items.length; i++) {
+              const it = items[i];
+              // Detect table row index number in Column 1
+              const isAnchor = /^\d{1,4}$/.test(it.text) && it.x >= 70 && it.x <= 110;
+              if (isAnchor) {
+                if (curBucket) rowBuckets.push(curBucket);
+                curBucket = { id: it.text, items: [] };
+              } else if (curBucket) {
+                curBucket.items.push(it);
+              }
+            }
+            if (curBucket) rowBuckets.push(curBucket);
 
-                const topY = currentAnchor.y + 10;
-                const bottomY = nextAnchor ? nextAnchor.y + 10 : 0;
+            if (rowBuckets.length > 0) {
+              for (const b of rowBuckets) {
+                // In each row, columns are placed at distinct horizontal X-coordinates:
+                // Col 1 (Email): x in [110, 190)
+                // Col 2 (Phone): x in [190, 260)
+                // Col 3 (Company): x in [260, 350)
+                // Col 4 (Location): x in [350, 410)
+                // Col 5 (Contact Name): x in [410, 490)
+                // Col 6 (Industry/Desc): x >= 490
+                const emailRaw = b.items.filter((it: any) => it.x >= 110 && it.x < 190).map((it: any) => it.text).join('');
+                const phoneRaw = b.items.filter((it: any) => it.x >= 190 && it.x < 260).map((it: any) => it.text).join(' ');
+                const companyRaw = b.items.filter((it: any) => it.x >= 260 && it.x < 350).map((it: any) => it.text).join(' ');
+                const locationRaw = b.items.filter((it: any) => it.x >= 350 && it.x < 410).map((it: any) => it.text).join(' ');
+                const nameRaw = b.items.filter((it: any) => it.x >= 410 && it.x < 490).map((it: any) => it.text).join(' ');
+                const industryRaw = b.items.filter((it: any) => it.x >= 490).map((it: any) => it.text).join(' ');
 
-                // All tokens within this table row vertical slice
-                const rowTokens = items.filter((i: any) => i.y <= topY && i.y > bottomY);
-
-                // Group by column X-bands:
-                // Col 1 (Email): x ~ 100 to 220
-                // Col 2 (Phone): x ~ 210 to 320
-                // Col 3 (Company): x ~ 310 to 450
-                // Col 4 (Location): x ~ 440 to 550
-                // Col 5 (Full Name): x ~ 540 to 670
-                // Col 6 (Industry/Desc): x > 660
-                const colEmail = rowTokens.filter((i: any) => i.x >= 90 && i.x < 220).map((i: any) => i.text).join('');
-                const colPhone = rowTokens.filter((i: any) => i.x >= 220 && i.x < 320).map((i: any) => i.text).join(' ');
-                const colCompany = rowTokens.filter((i: any) => i.x >= 320 && i.x < 460).map((i: any) => i.text).join(' ');
-                const colLocation = rowTokens.filter((i: any) => i.x >= 460 && i.x < 550).map((i: any) => i.text).join(' ');
-                const colName = rowTokens.filter((i: any) => i.x >= 550 && i.x < 680).map((i: any) => i.text).join(' ');
-                const colIndustry = rowTokens.filter((i: any) => i.x >= 680).map((i: any) => i.text).join(' ');
-
-                // Clean and normalize
-                const emailClean = colEmail.replace(/\s+/g, '').toLowerCase();
-                const phoneClean = colPhone.replace(/[^\d+]/g, '');
+                const emailClean = emailRaw.replace(/\s+/g, '').toLowerCase();
+                const phoneClean = phoneRaw.replace(/[^\d+]/g, '');
+                const companyClean = companyRaw.trim();
+                const locationClean = locationRaw.trim();
+                const nameClean = nameRaw.trim();
+                const industryClean = industryRaw.trim();
 
                 extractedPdfRows.push([
-                  colName || '',
+                  nameClean || '',
                   emailClean || '',
                   phoneClean || '',
-                  colCompany || '',
-                  colLocation || '',
-                  colIndustry || '',
+                  companyClean || '',
+                  locationClean || '',
+                  industryClean || '',
                 ]);
               }
             } else {
