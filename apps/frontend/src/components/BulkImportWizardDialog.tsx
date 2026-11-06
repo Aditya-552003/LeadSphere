@@ -516,7 +516,7 @@ export const BulkImportWizardDialog: React.FC<BulkImportWizardDialogProps> = ({
               const y = Math.round(item.transform[5]); // Y coordinate
               const x = Math.round(item.transform[4]); // X coordinate
 
-              const lineKey = Object.keys(lineMap).find((k) => Math.abs(Number(k) - y) < 10);
+              const lineKey = Object.keys(lineMap).find((k) => Math.abs(Number(k) - y) < 4);
               const targetKey = lineKey ? Number(lineKey) : y;
               if (!lineMap[targetKey]) lineMap[targetKey] = [];
               lineMap[targetKey].push({ x, text: str });

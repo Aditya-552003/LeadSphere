@@ -687,7 +687,7 @@ CRITICAL INSTRUCTION:
 
         if (parts.length > 1) {
           const modelsToTry = Array.from(
-            new Set([primaryModel, 'gemini-3.6-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']),
+            new Set([primaryModel, 'gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-3.6-flash', 'gemini-2.5-flash']),
           ).filter(Boolean) as string[];
 
           for (const targetModel of modelsToTry) {
