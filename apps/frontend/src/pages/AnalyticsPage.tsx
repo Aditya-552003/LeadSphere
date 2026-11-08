@@ -66,32 +66,40 @@ export const AnalyticsPage: React.FC = () => {
   const fetchAnalytics = async () => {
     setLoading(true);
 
-    // Compute metrics from workspace leads immediately for instant responsiveness
-    let localTotalLeads = 0;
+    // Read real workspace leads
+    let localLeads: any[] = [];
     try {
       const key = getStorageKey();
       const stored = localStorage.getItem(key);
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
-          localTotalLeads = parsed.length;
+          localLeads = parsed;
         }
       }
     } catch (e) {}
+
+    const total = localLeads.length;
+
+    // Calculate real stage counts from workspace leads
+    const newCount = localLeads.filter((l) => !l.status || l.status === 'New' || l.status === 'New / Lead In').length;
+    const contactedCount = localLeads.filter((l) => l.status === 'Contacted').length;
+    const meetingCount = localLeads.filter((l) => l.status === 'Interested' || l.status === 'Meeting' || l.status === 'Interested / Proposal').length;
+    const proposalCount = localLeads.filter((l) => l.status === 'Proposal' || l.status === 'Negotiation').length;
+    const wonCount = localLeads.filter((l) => l.status === 'Won' || l.status === 'Closed Won').length;
 
     try {
       const res = await apiClient.get('/analytics/overview');
       if (res.data?.data) {
         const serverData = res.data.data;
-        // Merge with local count if server leads are still syncing
-        if (localTotalLeads > (serverData.pipeline_summary?.total_leads || 0)) {
-          serverData.pipeline_summary.total_leads = localTotalLeads;
+        if (total > (serverData.pipeline_summary?.total_leads || 0)) {
+          serverData.pipeline_summary.total_leads = total;
           serverData.funnel = [
-            { stage: 'New Leads', count: Math.round(localTotalLeads * 0.45) || 1, conversionPercent: 100 },
-            { stage: 'Contacted', count: Math.round(localTotalLeads * 0.3) || 1, conversionPercent: 67 },
-            { stage: 'Meeting Scheduled', count: Math.round(localTotalLeads * 0.15) || 1, conversionPercent: 33 },
-            { stage: 'Proposal Sent', count: Math.round(localTotalLeads * 0.08) || 1, conversionPercent: 18 },
-            { stage: 'Closed Won', count: Math.max(1, Math.round(localTotalLeads * 0.04)), conversionPercent: 9 },
+            { stage: 'New Leads', count: newCount, conversionPercent: total > 0 ? 100 : 0 },
+            { stage: 'Contacted', count: contactedCount, conversionPercent: total > 0 ? Math.round((contactedCount / total) * 100) : 0 },
+            { stage: 'Meeting Scheduled', count: meetingCount, conversionPercent: total > 0 ? Math.round((meetingCount / total) * 100) : 0 },
+            { stage: 'Proposal Sent', count: proposalCount, conversionPercent: total > 0 ? Math.round((proposalCount / total) * 100) : 0 },
+            { stage: 'Closed Won', count: wonCount, conversionPercent: total > 0 ? Math.round((wonCount / total) * 100) : 0 },
           ];
         }
         setData(serverData);
@@ -103,29 +111,26 @@ export const AnalyticsPage: React.FC = () => {
       setLoading(false);
     }
 
-    // Fallback based on workspace leads if backend is loading
-    const total = localTotalLeads || 0;
+    // Zero-mock real state
     setData({
       pipeline_summary: {
         total_leads: total,
-        total_pipeline_value: total * 2500,
-        conversion_rate_percent: total > 0 ? '14.2' : '0.0',
-        outreach_messages_sent: total * 3,
+        total_pipeline_value: 0,
+        conversion_rate_percent: total > 0 && wonCount > 0 ? ((wonCount / total) * 100).toFixed(1) : '0.0',
+        outreach_messages_sent: 0,
       },
       funnel: [
-        { stage: 'New Leads', count: Math.round(total * 0.45) || 0, conversionPercent: 100 },
-        { stage: 'Contacted', count: Math.round(total * 0.3) || 0, conversionPercent: 67 },
-        { stage: 'Meeting Scheduled', count: Math.round(total * 0.15) || 0, conversionPercent: 33 },
-        { stage: 'Proposal Sent', count: Math.round(total * 0.08) || 0, conversionPercent: 18 },
-        { stage: 'Closed Won', count: Math.max(0, Math.round(total * 0.04)), conversionPercent: 9 },
+        { stage: 'New Leads', count: newCount, conversionPercent: total > 0 ? 100 : 0 },
+        { stage: 'Contacted', count: contactedCount, conversionPercent: total > 0 ? Math.round((contactedCount / total) * 100) : 0 },
+        { stage: 'Meeting Scheduled', count: meetingCount, conversionPercent: total > 0 ? Math.round((meetingCount / total) * 100) : 0 },
+        { stage: 'Proposal Sent', count: proposalCount, conversionPercent: total > 0 ? Math.round((proposalCount / total) * 100) : 0 },
+        { stage: 'Closed Won', count: wonCount, conversionPercent: total > 0 ? Math.round((wonCount / total) * 100) : 0 },
       ],
       channel_breakdown: {
-        email: { count: total * 2, open_rate: '52.4%' },
-        whatsapp: { count: total, open_rate: '91.8%' },
+        email: { count: 0, open_rate: '0.0%' },
+        whatsapp: { count: 0, open_rate: '0.0%' },
       },
-      leaderboard: [
-        { name: 'Aditya Sharma', deals_closed: Math.max(1, Math.round(total * 0.1)), revenue: `$${(total * 1500).toLocaleString()}` },
-      ],
+      leaderboard: [],
     });
   };
 

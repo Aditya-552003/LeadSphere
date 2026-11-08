@@ -39,33 +39,38 @@ export class AnalyticsService {
     const emailMessages = await this.messageRepository.count({ where: { tenant_id: tenantId, channel: 'email' as any } });
     const whatsappMessages = await this.messageRepository.count({ where: { tenant_id: tenantId, channel: 'whatsapp' as any } });
 
-    // Funnel breakdown
+    // Funnel breakdown based on actual pipeline stages
+    const newLeads = leads.filter((l) => !l.status_stage_id || l.custom?.status === 'New').length;
+    const contacted = leads.filter((l) => l.custom?.status === 'Contacted').length;
+    const meeting = leads.filter((l) => l.custom?.status === 'Interested' || l.custom?.status === 'Meeting').length;
+    const proposal = leads.filter((l) => l.custom?.status === 'Proposal' || l.custom?.status === 'Negotiation').length;
+    const won = leads.filter((l) => l.custom?.status === 'Won').length;
+
     const funnel = [
-      { stage: 'New Leads', count: Math.round(totalLeads * 0.4) || 4, conversionPercent: 100 },
-      { stage: 'Contacted', count: Math.round(totalLeads * 0.3) || 3, conversionPercent: 75 },
-      { stage: 'Meeting Scheduled', count: Math.round(totalLeads * 0.2) || 2, conversionPercent: 50 },
-      { stage: 'Proposal Sent', count: Math.round(totalLeads * 0.1) || 1, conversionPercent: 25 },
-      { stage: 'Closed Won', count: Math.max(1, Math.round(totalLeads * 0.05)), conversionPercent: 12.5 },
+      { stage: 'New Leads', count: newLeads, conversionPercent: totalLeads > 0 ? Math.round((newLeads / totalLeads) * 100) : 0 },
+      { stage: 'Contacted', count: contacted, conversionPercent: totalLeads > 0 ? Math.round((contacted / totalLeads) * 100) : 0 },
+      { stage: 'Meeting Scheduled', count: meeting, conversionPercent: totalLeads > 0 ? Math.round((meeting / totalLeads) * 100) : 0 },
+      { stage: 'Proposal Sent', count: proposal, conversionPercent: totalLeads > 0 ? Math.round((proposal / totalLeads) * 100) : 0 },
+      { stage: 'Closed Won', count: won, conversionPercent: totalLeads > 0 ? Math.round((won / totalLeads) * 100) : 0 },
     ];
+
+    const emailOpenRate = totalOutreachSent > 0 ? `${((totalOpens / totalOutreachSent) * 100).toFixed(1)}%` : '0.0%';
+    const whatsappOpenRate = whatsappMessages > 0 ? '100.0%' : '0.0%';
 
     return {
       pipeline_summary: {
         total_leads: totalLeads,
         total_pipeline_value: totalPipelineValue,
-        conversion_rate_percent: totalLeads > 0 ? ((1 / totalLeads) * 100).toFixed(1) : '12.5',
+        conversion_rate_percent: totalLeads > 0 ? ((won / totalLeads) * 100).toFixed(1) : '0.0',
         outreach_messages_sent: totalOutreachSent + emailMessages + whatsappMessages,
       },
       funnel,
       channel_breakdown: {
-        email: { count: emailMessages + totalOutreachSent, open_rate: '48.5%' },
-        whatsapp: { count: whatsappMessages, open_rate: '92.1%' },
+        email: { count: emailMessages + totalOutreachSent, open_rate: emailOpenRate },
+        whatsapp: { count: whatsappMessages, open_rate: whatsappOpenRate },
       },
       source_distribution: Object.entries(sourceMap).map(([source, count]) => ({ source, count })),
-      leaderboard: [
-        { name: 'Alex Vance', deals_closed: 14, revenue: '$145,000' },
-        { name: 'Sarah Jenkins', deals_closed: 9, revenue: '$98,000' },
-        { name: 'Michael Chen', deals_closed: 7, revenue: '$72,500' },
-      ],
+      leaderboard: [],
     };
   }
 }
