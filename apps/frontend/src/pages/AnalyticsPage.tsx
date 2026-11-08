@@ -26,6 +26,7 @@ import {
   Email as EmailIcon,
   WhatsApp as WhatsAppIcon,
   EmojiEvents as TrophyIcon,
+  People as PeopleIcon,
 } from '@mui/icons-material';
 
 interface AnalyticsData {
@@ -154,56 +155,105 @@ export const AnalyticsPage: React.FC = () => {
         <Stack spacing={4}>
           {/* Executive KPI Cards */}
           <Grid container spacing={3}>
-            <Grid item xs={12} sm={3}>
-              <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+            <Grid item xs={12} sm={6} md={3}>
+              <Paper
+                variant="outlined"
+                sx={{
+                  p: 3,
+                  borderRadius: 3,
+                  height: 125,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  transition: 'transform 0.2s, box-shadow 0.2s',
+                  '&:hover': { transform: 'translateY(-2px)', boxShadow: 1 },
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, letterSpacing: 0.5 }}>
                     PIPELINE VALUE
                   </Typography>
                   <MoneyIcon color="success" />
                 </Box>
-                <Typography variant="h4" sx={{ fontWeight: 700, color: 'success.main' }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: 'success.main' }}>
                   ${Number(data.pipeline_summary.total_pipeline_value || 0).toLocaleString()}
                 </Typography>
               </Paper>
             </Grid>
 
-            <Grid item xs={12} sm={3}>
-              <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+            <Grid item xs={12} sm={6} md={3}>
+              <Paper
+                variant="outlined"
+                sx={{
+                  p: 3,
+                  borderRadius: 3,
+                  height: 125,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  transition: 'transform 0.2s, box-shadow 0.2s',
+                  '&:hover': { transform: 'translateY(-2px)', boxShadow: 1 },
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, letterSpacing: 0.5 }}>
                     CONVERSION RATE
                   </Typography>
                   <RateIcon color="primary" />
                 </Box>
-                <Typography variant="h4" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: 'primary.main' }}>
                   {data.pipeline_summary.conversion_rate_percent}%
                 </Typography>
               </Paper>
             </Grid>
 
-            <Grid item xs={12} sm={3}>
-              <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+            <Grid item xs={12} sm={6} md={3}>
+              <Paper
+                variant="outlined"
+                sx={{
+                  p: 3,
+                  borderRadius: 3,
+                  height: 125,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  transition: 'transform 0.2s, box-shadow 0.2s',
+                  '&:hover': { transform: 'translateY(-2px)', boxShadow: 1 },
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, letterSpacing: 0.5 }}>
                     TOTAL LEADS
                   </Typography>
-                  <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                    {data.pipeline_summary.total_leads}
-                  </Typography>
+                  <PeopleIcon color="primary" />
                 </Box>
+                <Typography variant="h4" sx={{ fontWeight: 800 }}>
+                  {data.pipeline_summary.total_leads}
+                </Typography>
               </Paper>
             </Grid>
 
-            <Grid item xs={12} sm={3}>
-              <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+            <Grid item xs={12} sm={6} md={3}>
+              <Paper
+                variant="outlined"
+                sx={{
+                  p: 3,
+                  borderRadius: 3,
+                  height: 125,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  transition: 'transform 0.2s, box-shadow 0.2s',
+                  '&:hover': { transform: 'translateY(-2px)', boxShadow: 1 },
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, letterSpacing: 0.5 }}>
                     OUTREACH SENT
                   </Typography>
                   <OutreachIcon color="info" />
                 </Box>
-                <Typography variant="h4" sx={{ fontWeight: 700, color: 'info.main' }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: 'info.main' }}>
                   {data.pipeline_summary.outreach_messages_sent}
                 </Typography>
               </Paper>
@@ -211,18 +261,18 @@ export const AnalyticsPage: React.FC = () => {
           </Grid>
 
           {/* Funnel & Channel Rows */}
-          <Grid container spacing={3}>
+          <Grid container spacing={3} alignItems="stretch">
             {/* Conversion Funnel */}
-            <Grid item xs={12} md={7}>
-              <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, height: '100%' }}>
+            <Grid item xs={12} md={7} sx={{ display: 'flex' }}>
+              <Paper variant="outlined" sx={{ p: 3, borderRadius: 3, flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
                   Lead Conversion Funnel Breakdown
                 </Typography>
 
-                <Stack spacing={2.5}>
+                <Stack spacing={2.5} sx={{ flex: 1, justifyContent: 'space-around' }}>
                   {data.funnel.map((item, idx) => (
                     <Box key={idx}>
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.8 }}>
                         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                           {item.stage} ({item.count})
                         </Typography>
@@ -234,7 +284,7 @@ export const AnalyticsPage: React.FC = () => {
                         variant="determinate"
                         value={item.conversionPercent}
                         color={idx === 4 ? 'success' : 'primary'}
-                        sx={{ height: 10, borderRadius: 5 }}
+                        sx={{ height: 10, borderRadius: 5, bgcolor: 'action.hover' }}
                       />
                     </Box>
                   ))}
@@ -243,40 +293,48 @@ export const AnalyticsPage: React.FC = () => {
             </Grid>
 
             {/* Outreach Channel Breakdown */}
-            <Grid item xs={12} md={5}>
-              <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, height: '100%' }}>
+            <Grid item xs={12} md={5} sx={{ display: 'flex' }}>
+              <Paper variant="outlined" sx={{ p: 3, borderRadius: 3, flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
                   Outreach Channel Telemetry
                 </Typography>
 
-                <Stack spacing={3}>
-                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
+                <Stack spacing={2.5} sx={{ flex: 1, justifyContent: 'center' }}>
+                  <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
                       <EmailIcon color="primary" />
                       <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                         Email Channel
                       </Typography>
                     </Box>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Typography variant="body2" color="text.secondary">Total Sent: {data.channel_breakdown.email.count}</Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-                        Avg Open: {data.channel_breakdown.email.open_rate}
-                      </Typography>
+                      <Chip
+                        label={`Avg Open: ${data.channel_breakdown.email.open_rate}`}
+                        size="small"
+                        color="primary"
+                        variant="outlined"
+                        sx={{ fontWeight: 700 }}
+                      />
                     </Box>
                   </Paper>
 
-                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
+                  <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
                       <WhatsAppIcon sx={{ color: '#25D366' }} />
                       <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                         WhatsApp Business API
                       </Typography>
                     </Box>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Typography variant="body2" color="text.secondary">Total Sent: {data.channel_breakdown.whatsapp.count}</Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 700, color: 'success.main' }}>
-                        Avg Open: {data.channel_breakdown.whatsapp.open_rate}
-                      </Typography>
+                      <Chip
+                        label={`Avg Open: ${data.channel_breakdown.whatsapp.open_rate}`}
+                        size="small"
+                        color="success"
+                        variant="outlined"
+                        sx={{ fontWeight: 700 }}
+                      />
                     </Box>
                   </Paper>
                 </Stack>
@@ -285,7 +343,7 @@ export const AnalyticsPage: React.FC = () => {
           </Grid>
 
           {/* Sales Leaderboard Table */}
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
             <Typography variant="h6" sx={{ fontWeight: 700, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <TrophyIcon color="warning" /> Top Performing Sales Representatives
             </Typography>
@@ -299,15 +357,23 @@ export const AnalyticsPage: React.FC = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {data.leaderboard.map((row, idx) => (
-                  <TableRow key={idx}>
-                    <TableCell sx={{ fontWeight: 600 }}>{row.name}</TableCell>
-                    <TableCell>{row.deals_closed}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700, color: 'success.main' }}>
-                      {row.revenue}
+                {data.leaderboard.length > 0 ? (
+                  data.leaderboard.map((row, idx) => (
+                    <TableRow key={idx}>
+                      <TableCell sx={{ fontWeight: 600 }}>{row.name}</TableCell>
+                      <TableCell>{row.deals_closed}</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700, color: 'success.main' }}>
+                        {row.revenue}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={3} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                      No deals closed yet in this workspace. Deals will rank here as leads reach Closed Won.
                     </TableCell>
                   </TableRow>
-                ))}
+                )}
               </TableBody>
             </Table>
           </Paper>
