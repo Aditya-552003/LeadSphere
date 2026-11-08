@@ -135,11 +135,11 @@ export const CampaignBuilderDialog: React.FC<CampaignBuilderDialogProps> = ({
           Create Campaign Sequence
         </DialogTitle>
 
-        <DialogContent sx={{ py: 2 }}>
-          <Stack spacing={3}>
-            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+        <DialogContent dividers sx={{ py: 3, overflowY: 'visible' }}>
+          <Stack spacing={3} sx={{ pt: 1 }}>
+            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', pt: 0.5 }}>
               <TextField
-                sx={{ flexGrow: 1 }}
+                sx={{ flexGrow: 1, minWidth: 240 }}
                 label="Campaign Name"
                 placeholder="e.g., Q4 Tech Executives Outreach"
                 value={name}
@@ -148,7 +148,7 @@ export const CampaignBuilderDialog: React.FC<CampaignBuilderDialogProps> = ({
                 autoFocus
               />
               <TextField
-                sx={{ width: 260 }}
+                sx={{ width: { xs: '100%', sm: 280 } }}
                 label="Sender Email Address"
                 value={senderEmail}
                 onChange={(e) => setSenderEmail(e.target.value)}
