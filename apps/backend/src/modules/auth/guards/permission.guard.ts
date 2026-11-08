@@ -24,7 +24,14 @@ export class PermissionGuard implements CanActivate {
     }
 
     // Company Admins & Platform Admins bypass granular permission checks
-    if (tenantContext.isPlatformAdmin || tenantContext.role === 'company_admin') {
+    const normalizedRole = (tenantContext.role || '').toLowerCase();
+    if (
+      tenantContext.isPlatformAdmin ||
+      normalizedRole === 'company_admin' ||
+      normalizedRole === 'company admin' ||
+      normalizedRole === 'super_admin' ||
+      normalizedRole === 'super admin'
+    ) {
       return true;
     }
 
