@@ -58,9 +58,40 @@ export const LeadsPage: React.FC = () => {
     fetchLeads();
   }, []);
 
+  const getStorageKey = () => {
+    try {
+      const storedTenant = localStorage.getItem('tenant');
+      if (storedTenant) {
+        const parsed = JSON.parse(storedTenant);
+        const tId = parsed.id || parsed.slug;
+        if (tId) return `leads_${tId}`;
+      }
+    } catch (e) {}
+    return 'leads_default';
+  };
+
   const fetchLeads = async () => {
     setLoading(true);
     setError('');
+
+    // Load local storage leads immediately for instant visibility
+    let currentLeads: LeadRecord[] = [];
+    try {
+      const key = getStorageKey();
+      const stored = localStorage.getItem(key);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        currentLeads = parsed.map((l: any) => ({
+          ...l,
+          full_name: l.full_name || `${l.first_name || ''} ${l.last_name || ''}`.trim() || 'Unnamed Lead',
+          designation: l.title || l.designation || 'N/A',
+          lead_score: l.score || l.lead_score || 0,
+          location: l.location || l.city || 'N/A',
+        }));
+        setLeads(currentLeads);
+      }
+    } catch (e) {}
+
     try {
       const res = await apiClient.get('/leads?limit=100');
       if (res.data?.data && Array.isArray(res.data.data)) {
@@ -71,14 +102,17 @@ export const LeadsPage: React.FC = () => {
           lead_score: l.score || l.lead_score || 0,
           location: l.location || l.city || 'N/A',
         }));
-        setLeads(backendLeads);
-      } else {
-        setLeads([]);
+
+        const backendIds = new Set(backendLeads.map((b) => b.id));
+        const extraLocal = currentLeads.filter((l) => !backendIds.has(l.id));
+        setLeads([...backendLeads, ...extraLocal]);
       }
     } catch (err: any) {
       console.error('Failed to fetch leads from backend:', err);
-      setError('Unable to load leads from server. Please check your network connection.');
-      setLeads([]);
+      // If we already have local leads, do not display error banner
+      if (currentLeads.length === 0) {
+        setError('Unable to load leads from server. Please check your network connection.');
+      }
     } finally {
       setLoading(false);
     }

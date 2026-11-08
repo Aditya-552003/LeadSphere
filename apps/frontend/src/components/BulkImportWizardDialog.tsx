@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import apiClient from '../api/client';
 import {
   Dialog,
   DialogTitle,
@@ -237,28 +238,19 @@ export const BulkImportWizardDialog: React.FC<BulkImportWizardDialogProps> = ({
       const localEmails = new Set(localExisting.map((l) => l.email?.toLowerCase().trim()).filter(Boolean));
       const localPhones = new Set(localExisting.map((l) => l.phone?.replace(/[^\d+]/g, '')).filter(Boolean));
 
-      const token = localStorage.getItem('auth_token') || localStorage.getItem('token');
       const checkRecords = generatedRows.map((r) => ({ email: r.email, phone: r.phone }));
 
-      const res = await fetch('/api/v1/data/imports/detect-duplicates', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ records: checkRecords }),
+      const res = await apiClient.post('/data/imports/detect-duplicates', {
+        records: checkRecords,
       });
 
       const dbDupEmails = new Set<string>();
       const dbDupPhones = new Set<string>();
 
-      if (res.ok) {
-        const resData = await res.json();
-        const dupData = resData.data;
-        if (dupData) {
-          (dupData.duplicateEmails || []).forEach((e: string) => dbDupEmails.add(e.toLowerCase().trim()));
-          (dupData.duplicatePhones || []).forEach((p: string) => dbDupPhones.add(p.replace(/[^\d+]/g, '')));
-        }
+      if (res.data?.data) {
+        const dupData = res.data.data;
+        (dupData.duplicateEmails || []).forEach((e: string) => dbDupEmails.add(e.toLowerCase().trim()));
+        (dupData.duplicatePhones || []).forEach((p: string) => dbDupPhones.add(p.replace(/[^\d+]/g, '')));
       }
 
       generatedRows.forEach((r) => {
@@ -431,28 +423,19 @@ export const BulkImportWizardDialog: React.FC<BulkImportWizardDialogProps> = ({
       const localEmails = new Set(localExisting.map((l) => l.email?.toLowerCase().trim()).filter(Boolean));
       const localPhones = new Set(localExisting.map((l) => l.phone?.replace(/[^\d+]/g, '')).filter(Boolean));
 
-      const token = localStorage.getItem('auth_token') || localStorage.getItem('token');
       const checkRecords = generatedRows.map((r) => ({ email: r.email, phone: r.phone }));
 
-      const res = await fetch('/api/v1/data/imports/detect-duplicates', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ records: checkRecords }),
+      const res = await apiClient.post('/data/imports/detect-duplicates', {
+        records: checkRecords,
       });
 
       const dbDupEmails = new Set<string>();
       const dbDupPhones = new Set<string>();
 
-      if (res.ok) {
-        const resData = await res.json();
-        const dupData = resData.data;
-        if (dupData) {
-          (dupData.duplicateEmails || []).forEach((e: string) => dbDupEmails.add(e.toLowerCase().trim()));
-          (dupData.duplicatePhones || []).forEach((p: string) => dbDupPhones.add(p.replace(/[^\d+]/g, '')));
-        }
+      if (res.data?.data) {
+        const dupData = res.data.data;
+        (dupData.duplicateEmails || []).forEach((e: string) => dbDupEmails.add(e.toLowerCase().trim()));
+        (dupData.duplicatePhones || []).forEach((p: string) => dbDupPhones.add(p.replace(/[^\d+]/g, '')));
       }
 
       generatedRows.forEach((r) => {
@@ -676,25 +659,14 @@ export const BulkImportWizardDialog: React.FC<BulkImportWizardDialogProps> = ({
     const validToImport = parsedRows.filter((r) => r.isValid && (!r.isDuplicate || deduplicationMode !== 'skip'));
 
     try {
-      const token = localStorage.getItem('auth_token') || localStorage.getItem('token');
-      if (token) {
-        const res = await fetch('/api/v1/data/imports/commit-bulk', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            filename,
-            leads: validToImport,
-            deduplicationMode,
-          }),
-        });
+      const res = await apiClient.post('/data/imports/commit-bulk', {
+        filename,
+        leads: validToImport,
+        deduplicationMode,
+      });
 
-        if (res.ok) {
-          const resData = await res.json();
-          setCommitResult(resData.data);
-        }
+      if (res.data?.data) {
+        setCommitResult(res.data.data);
       }
     } catch (err) {
       console.error('Failed to commit bulk leads to backend:', err);
