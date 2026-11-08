@@ -152,10 +152,10 @@ export const AnalyticsPage: React.FC = () => {
           <CircularProgress />
         </Box>
       ) : data ? (
-        <Stack spacing={4}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3.5, width: '100%' }}>
           {/* Executive KPI Cards */}
-          <Grid container spacing={3}>
-            <Grid item xs={12} sm={6} md={3}>
+          <Grid container spacing={3} sx={{ width: '100%', m: 0 }}>
+            <Grid item xs={12} sm={6} md={3} sx={{ pl: '0 !important', pr: { xs: 0, sm: 1.5, md: 1.5 }, pt: '0 !important' }}>
               <Paper
                 variant="outlined"
                 sx={{
@@ -181,7 +181,7 @@ export const AnalyticsPage: React.FC = () => {
               </Paper>
             </Grid>
 
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid item xs={12} sm={6} md={3} sx={{ px: { xs: 0, sm: 1.5, md: 1.5 }, pt: { xs: '24px !important', sm: '0 !important' } }}>
               <Paper
                 variant="outlined"
                 sx={{
@@ -207,7 +207,7 @@ export const AnalyticsPage: React.FC = () => {
               </Paper>
             </Grid>
 
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid item xs={12} sm={6} md={3} sx={{ px: { xs: 0, sm: 1.5, md: 1.5 }, pt: { xs: '24px !important', md: '0 !important' } }}>
               <Paper
                 variant="outlined"
                 sx={{
@@ -233,7 +233,7 @@ export const AnalyticsPage: React.FC = () => {
               </Paper>
             </Grid>
 
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid item xs={12} sm={6} md={3} sx={{ pr: '0 !important', pl: { xs: 0, sm: 1.5, md: 1.5 }, pt: { xs: '24px !important', md: '0 !important' } }}>
               <Paper
                 variant="outlined"
                 sx={{
@@ -261,9 +261,9 @@ export const AnalyticsPage: React.FC = () => {
           </Grid>
 
           {/* Funnel & Channel Rows */}
-          <Grid container spacing={3} alignItems="stretch">
+          <Grid container spacing={3} alignItems="stretch" sx={{ width: '100%', m: 0 }}>
             {/* Conversion Funnel */}
-            <Grid item xs={12} md={7} sx={{ display: 'flex' }}>
+            <Grid item xs={12} md={7} sx={{ display: 'flex', pl: '0 !important', pr: { xs: 0, md: 1.5 }, pt: '0 !important' }}>
               <Paper variant="outlined" sx={{ p: 3, borderRadius: 3, flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
                   Lead Conversion Funnel Breakdown
@@ -293,7 +293,7 @@ export const AnalyticsPage: React.FC = () => {
             </Grid>
 
             {/* Outreach Channel Breakdown */}
-            <Grid item xs={12} md={5} sx={{ display: 'flex' }}>
+            <Grid item xs={12} md={5} sx={{ display: 'flex', pr: '0 !important', pl: { xs: 0, md: 1.5 }, pt: { xs: '24px !important', md: '0 !important' } }}>
               <Paper variant="outlined" sx={{ p: 3, borderRadius: 3, flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
                   Outreach Channel Telemetry
@@ -343,7 +343,7 @@ export const AnalyticsPage: React.FC = () => {
           </Grid>
 
           {/* Sales Leaderboard Table */}
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 3, width: '100%', boxSizing: 'border-box' }}>
             <Typography variant="h6" sx={{ fontWeight: 700, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <TrophyIcon color="warning" /> Top Performing Sales Representatives
             </Typography>
@@ -377,7 +377,7 @@ export const AnalyticsPage: React.FC = () => {
               </TableBody>
             </Table>
           </Paper>
-        </Stack>
+        </Box>
       ) : (
         <Typography color="error">Failed to load executive analytics.</Typography>
       )}
