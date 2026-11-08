@@ -277,38 +277,16 @@ export const LoginPage: React.FC = () => {
                 Continue with Google Auth
               </Button>
 
-              <Divider sx={{ my: 2 }}>
-                <Chip label="DEMO ACCOUNT QUICK ACCESS" size="small" sx={{ fontSize: '0.7rem', fontWeight: 700 }} />
-              </Divider>
-
-              <Stack spacing={1}>
+              <Stack spacing={1} sx={{ mt: 2 }}>
                 <Button
                   variant="outlined"
-                  size="small"
-                  startIcon={<CompanyIcon color="primary" />}
-                  onClick={() => handleQuickCompanyLogin('Apex Digital', 'Alex Vance', 'admin@apexdigital.test')}
-                  sx={{ justifyContent: 'flex-start', textTransform: 'none', borderRadius: 2 }}
-                >
-                  Log in as Company Admin — Apex Digital
-                </Button>
-                <Button
-                  variant="outlined"
-                  size="small"
-                  startIcon={<CompanyIcon color="secondary" />}
-                  onClick={() => handleQuickCompanyLogin('Cokooon Tech', 'Rahul Sharma', 'rahul@cokooon.com')}
-                  sx={{ justifyContent: 'flex-start', textTransform: 'none', borderRadius: 2 }}
-                >
-                  Log in as Company Admin — Cokooon Tech
-                </Button>
-                <Button
-                  variant="contained"
-                  color="info"
+                  color="primary"
                   size="small"
                   startIcon={<SuperAdminIcon />}
                   onClick={handleSuperAdminLogin}
-                  sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 2 }}
+                  sx={{ textTransform: 'none', fontWeight: 600, borderRadius: 2 }}
                 >
-                  Log in as Platform Super Admin Console
+                  Fill Super Admin Credentials (admin@leadsphere.io)
                 </Button>
               </Stack>
             </Box>
