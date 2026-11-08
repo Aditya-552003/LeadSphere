@@ -14,6 +14,9 @@ export class User {
   @Column({ type: 'text' })
   full_name: string;
 
+  @Column({ type: 'text', nullable: true })
+  phone: string;
+
   @Column({ type: 'boolean', default: false })
   is_platform_admin: boolean;
 

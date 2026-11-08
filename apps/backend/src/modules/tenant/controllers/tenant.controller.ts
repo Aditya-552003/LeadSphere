@@ -20,6 +20,7 @@ export class TenantController {
       adminEmail: string;
       password?: string;
       plan?: string;
+      phone?: string;
     },
   ) {
     const domain = body.domain || body.companyName.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -30,6 +31,7 @@ export class TenantController {
       body.adminEmail,
       body.password,
       body.plan || 'pro',
+      body.phone,
     );
     return { data: result };
   }

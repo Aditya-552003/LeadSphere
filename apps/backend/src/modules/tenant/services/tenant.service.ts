@@ -48,6 +48,7 @@ export class TenantService {
     adminEmail: string,
     password?: string,
     plan: string = 'pro',
+    phone?: string,
   ) {
     if (!companyName || !adminName || !adminEmail) {
       throw new BadRequestException('Company name, admin name, and admin email are required.');
@@ -76,6 +77,11 @@ export class TenantService {
       // 2. User Check / Creation
       let user = await queryRunner.manager.findOne(User, { where: { email: normalizedEmail } });
       if (user) {
+        // If user already exists, update phone if provided
+        if (phone && !user.phone) {
+          user.phone = phone;
+          await queryRunner.manager.save(user);
+        }
         // If user already exists, verify they aren't already part of this tenant
         const existingMembership = await queryRunner.manager.findOne(Membership, {
           where: { tenant_id: tenant.id, user_id: user.id },
@@ -90,6 +96,7 @@ export class TenantService {
         user = queryRunner.manager.create(User, {
           email: normalizedEmail,
           full_name: adminName,
+          phone: phone || undefined,
           password_hash: passwordHash,
           status: 'active',
           is_platform_admin: normalizedEmail === 'admin@leadsphere.io',

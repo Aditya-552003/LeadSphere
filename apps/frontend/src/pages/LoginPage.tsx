@@ -103,6 +103,7 @@ export const LoginPage: React.FC = () => {
         adminName,
         adminEmail: registerEmail,
         password: registerPassword,
+        phone,
         plan: 'pro',
       });
 

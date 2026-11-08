@@ -5,6 +5,7 @@ export interface UserProfile {
   id: string;
   email: string;
   full_name: string;
+  phone?: string | null;
   is_platform_admin: boolean;
   tenant_id: string | null;
   tenant: {
@@ -42,6 +43,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           email: u.email,
           name: u.full_name,
           full_name: u.full_name,
+          phone: u.phone,
           role: u.role,
           is_platform_admin: u.is_platform_admin,
         }));
@@ -84,6 +86,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email: data.user.email,
         name: data.user.full_name,
         full_name: data.user.full_name,
+        phone: data.user.phone,
         role: data.user.role,
         is_platform_admin: data.user.is_platform_admin,
       }));

@@ -166,6 +166,7 @@ export class AuthService {
         id: user.id,
         email: user.email,
         full_name: user.full_name,
+        phone: user.phone || null,
         tenant_id: tenantId,
         tenant: tenant
           ? { id: tenant.id, name: tenant.name, slug: tenant.slug, plan: tenant.plan }
@@ -191,6 +192,7 @@ export class AuthService {
       id: user.id,
       email: user.email,
       full_name: user.full_name,
+      phone: user.phone || null,
       tenant_id: membership?.tenant_id || null,
       tenant: tenant
         ? { id: tenant.id, name: tenant.name, slug: tenant.slug, plan: tenant.plan }

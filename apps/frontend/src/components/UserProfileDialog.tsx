@@ -52,7 +52,7 @@ export const UserProfileDialog: React.FC<UserProfileDialogProps> = ({
   const userEmail = authUser?.email || localUser?.email || 'user@company.com';
   const userName = authUser?.full_name || localUser?.full_name || localUser?.name || userEmail.split('@')[0];
   const userRole = authUser?.is_platform_admin ? 'Super Admin' : (authUser?.role || localUser?.role || 'Company Admin');
-  const userPhone = localUser?.phone || 'Not Provided';
+  const userPhone = authUser?.phone || localUser?.phone || 'Not Provided';
   const userId = authUser?.id || localUser?.id || `usr_${userName.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
 
   const isSuperAdmin = authUser?.is_platform_admin || userRole === 'Super Admin' || userEmail === 'admin@leadsphere.io';
