@@ -35,7 +35,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await apiClient.get('/auth/me');
       if (res.data?.data) {
-        setUser(res.data.data);
+        const u = res.data.data;
+        setUser(u);
+        localStorage.setItem('user', JSON.stringify({
+          id: u.id,
+          email: u.email,
+          name: u.full_name,
+          full_name: u.full_name,
+          role: u.role,
+          is_platform_admin: u.is_platform_admin,
+        }));
+        if (u.tenant) {
+          localStorage.setItem('tenant', JSON.stringify(u.tenant));
+        }
       } else {
         setUser(null);
       }
@@ -63,6 +75,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (data?.access_token) {
       sessionStorage.setItem('access_token', data.access_token);
+      localStorage.setItem('access_token', data.access_token);
+    }
+
+    if (data?.user) {
+      localStorage.setItem('user', JSON.stringify({
+        id: data.user.id,
+        email: data.user.email,
+        name: data.user.full_name,
+        full_name: data.user.full_name,
+        role: data.user.role,
+        is_platform_admin: data.user.is_platform_admin,
+      }));
+      if (data.user.tenant) {
+        localStorage.setItem('tenant', JSON.stringify(data.user.tenant));
+      }
     }
 
     await fetchProfile();
